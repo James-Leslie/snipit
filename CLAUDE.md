@@ -28,9 +28,10 @@ Command Line Tools only; there is no Xcode project.
 
 `SnipIt --open image.png` opens a file in the editor; `SnipIt --settings` opens Settings.
 
-To update the installed app after a change: `make test`, then `make install`. The app is
-ad-hoc signed, so each rebuild loses its Screen Recording permission, which has to be
-granted again. Settings and recent snips carry over.
+To update the installed app after a change: `make test`, then `make install`. Settings
+and recent snips carry over. The build signs with a keychain certificate named
+`SnipIt Signing` if there is one; without it the app is ad-hoc signed, and each rebuild
+loses its Screen Recording permission.
 
 ## Code
 
