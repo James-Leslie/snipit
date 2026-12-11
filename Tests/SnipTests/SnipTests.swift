@@ -103,12 +103,34 @@ private func isWhite(_ p: (r: UInt8, g: UInt8, b: UInt8)) -> Bool { p.r > 245 &&
 }
 
 @Suite struct KeyComboTests {
-    @Test func standardShortcutIsCommandShiftS() {
-        let combo = KeyCombo.standard
+    @Test func suggestedAreaShortcutIsCommandShiftS() {
+        let combo = CaptureKind.area.suggestedShortcut
         #expect(combo.display == "⇧⌘S")
         #expect(combo.keyCode == 1)
         #expect(combo.carbonModifiers == 768)   // ⌘ (256) + ⇧ (512)
+        #expect(combo.menuKeyEquivalent == "s")
         #expect(combo.menuModifierMask == [.command, .shift])
+    }
+
+    @Test func suggestedShortcutsAreAllDifferent() {
+        let suggested = CaptureKind.allCases.map(\.suggestedShortcut.display)
+        #expect(suggested == ["⇧⌘S", "⇧⌘W", "⇧⌘A"])
+    }
+
+    @Test func recordsAShortcutFromAKeyPress() throws {
+        // What the recorder sees for ⌃⌥F5 (function keys arrive with the fn flag set too).
+        let combo = try #require(KeyCombo(keyCode: 96, modifiers: [.control, .option, .function]))
+        #expect(combo.display == "⌃⌥F5")
+        #expect(combo.string == "ctrl+opt+f5")
+        #expect(KeyCombo(string: combo.string) == combo)
+    }
+
+    @Test func roundTripsThroughText() throws {
+        // Written back with the modifiers in the order macOS shows them: ⌃⌥⇧⌘.
+        for text in ["shift+cmd+s", "ctrl+opt+shift+cmd+7", "opt+space", "cmd+f12"] {
+            #expect(try #require(KeyCombo(string: text)).string == text)
+        }
+        #expect(KeyCombo(string: "Command + Shift + S")?.string == "shift+cmd+s")
     }
 
     @Test func parsesOtherModifiers() throws {
@@ -119,6 +141,8 @@ private func isWhite(_ p: (r: UInt8, g: UInt8, b: UInt8)) -> Bool { p.r > 245 &&
 
     @Test func rejectsNonsense() {
         #expect(KeyCombo(string: "s") == nil)            // no modifier would swallow a plain key
+        #expect(KeyCombo(string: "shift+s") == nil)      // and ⇧S is just a capital S
+        #expect(KeyCombo(keyCode: 48, modifiers: .command) == nil)   // ⌘Tab isn't on offer
         #expect(KeyCombo(string: "cmd+shift+") == nil)
         #expect(KeyCombo(string: "hyper+s") == nil)
     }

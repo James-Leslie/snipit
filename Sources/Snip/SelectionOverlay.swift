@@ -42,6 +42,9 @@ final class SelectionOverlay {
         let target = windows.first { $0.frame.contains(pointer) } ?? windows.first
         target?.makeKeyAndOrderFront(nil)
         target?.makeFirstResponder(target?.contentView)
+        // The guide lines normally follow mouse-moved events; this places them before the
+        // pointer has moved at all.
+        (target?.contentView as? SelectionView)?.pointerMoved(toScreenPoint: pointer)
     }
 
     private func finish(with capture: Capture?) {
@@ -65,11 +68,14 @@ private final class SelectionView: NSView {
     private let onFinish: (Capture?) -> Void
 
     private let dimLayer = CAShapeLayer()
+    private let guideLayer = CAShapeLayer()
     private let borderLayer = CAShapeLayer()
     private let badge = SizeBadge()
 
     private var anchor: CGPoint?
     private var selection: CGRect = .zero
+    /// Where the guide lines cross while aiming; nil when the pointer is on another display.
+    private var pointer: CGPoint?
 
     init(shot: ScreenShot, onFinish: @escaping (Capture?) -> Void) {
         self.shot = shot
@@ -85,14 +91,22 @@ private final class SelectionView: NSView {
         dimLayer.fillColor = NSColor.black.withAlphaComponent(0.4).cgColor
         layer.addSublayer(dimLayer)
 
-        borderLayer.fillColor = nil
-        borderLayer.strokeColor = NSColor.white.cgColor
+        // Both the guides and the selection outline are white with a dark halo, so they show
+        // up over light and dark content alike.
+        for line in [guideLayer, borderLayer] {
+            line.fillColor = nil
+            line.strokeColor = NSColor.white.cgColor
+            line.shadowColor = NSColor.black.cgColor
+            line.shadowOpacity = 0.5
+            line.shadowRadius = 2
+            line.shadowOffset = .zero
+            layer.addSublayer(line)
+        }
+        // One device pixel: a hairline, so the guides don't hide what they cross.
+        guideLayer.lineWidth = 1 / shot.scale
+        guideLayer.strokeColor = NSColor.white.withAlphaComponent(0.85).cgColor
+        guideLayer.lineDashPattern = [5, 4]
         borderLayer.lineWidth = 1
-        borderLayer.shadowColor = NSColor.black.cgColor
-        borderLayer.shadowOpacity = 0.5
-        borderLayer.shadowRadius = 2
-        borderLayer.shadowOffset = .zero
-        layer.addSublayer(borderLayer)
 
         badge.isHidden = true
         addSubview(badge)
@@ -116,6 +130,33 @@ private final class SelectionView: NSView {
 
     // MARK: Input
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+
+    func pointerMoved(toScreenPoint point: CGPoint) {
+        guard let window else { return }
+        pointer = snapped(convert(window.convertPoint(fromScreen: point), from: nil))
+        updateLayers()
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        pointer = snapped(convert(event.locationInWindow, from: nil))
+        updateLayers()
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        mouseMoved(with: event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        pointer = nil
+        updateLayers()
+    }
+
     override func mouseDown(with event: NSEvent) {
         anchor = snapped(convert(event.locationInWindow, from: nil))
         selection = .zero
@@ -134,8 +175,9 @@ private final class SelectionView: NSView {
         defer { anchor = nil }
         guard anchor != nil, selection.width >= 4, selection.height >= 4 else {
             // A stray click isn't a selection; stay open so the user can try again.
+            anchor = nil
             selection = .zero
-            updateLayers()
+            mouseMoved(with: event)
             return
         }
         onFinish(crop(selection))
@@ -163,7 +205,22 @@ private final class SelectionView: NSView {
         defer { CATransaction.commit() }
 
         dimLayer.frame = bounds
+        guideLayer.frame = bounds
         borderLayer.frame = bounds
+
+        // Guides are for aiming. Once a drag starts, the selection's own edges do that job.
+        if let pointer, anchor == nil {
+            // Offset by half a pixel so each hairline covers exactly one row or column.
+            let half = 0.5 / shot.scale
+            let guides = CGMutablePath()
+            guides.move(to: CGPoint(x: pointer.x + half, y: bounds.minY))
+            guides.addLine(to: CGPoint(x: pointer.x + half, y: bounds.maxY))
+            guides.move(to: CGPoint(x: bounds.minX, y: pointer.y + half))
+            guides.addLine(to: CGPoint(x: bounds.maxX, y: pointer.y + half))
+            guideLayer.path = guides
+        } else {
+            guideLayer.path = nil
+        }
 
         let path = CGMutablePath()
         path.addRect(bounds)

@@ -1,54 +1,32 @@
+<img src="docs/icon.png" width="96" alt="">
+
 # Snip
 
-A tiny screenshot tool for macOS. Press **⌘⇧S**, drag over part of the screen, mark it
-up if you want, and press **Esc** to copy it.
+A tiny screenshot tool for macOS that lives in the menu bar. Aim with the guide lines and
+drag over part of the screen:
+
+<img src="docs/snipping.png" width="640" alt="A dimmed desktop with dashed guide lines crossing at the pointer, lined up on the corner of a chart.">
+
+It opens straight in a small editor. Mark it up, then press **Esc** to copy it:
+
+<img src="docs/editor.png" width="640" alt="The Snip editor showing the chart with a red underline and a red rectangle drawn on it, above a toolbar with Draw, Rectangle, Undo, Save and Copy buttons.">
+
+## Features
+
+- **Snip an area**, **capture a window** or **capture the full screen** from the menu bar
+  icon. Each can be given a keyboard shortcut of your choice in **Settings**.
+- Draw freehand (**D**) or rectangles (**R**) on a snip, and undo with **⌘Z**.
+- **Esc** copies the snip and closes it. **⌘S** saves it to Downloads.
+- **Recent Snips** in the menu reopens earlier ones.
 
 ## Install
 
-You need macOS 26 or later and Apple's Command Line Tools (`xcode-select --install`).
+Needs macOS 26 or later and the Command Line Tools (`xcode-select --install`).
 
     git clone https://github.com/James-Leslie/snip.git
     cd snip
     make install
 
-This builds Snip, copies it to `/Applications` and opens it. A dashed-frame icon appears
-in the menu bar.
-
-The first time it runs, macOS asks for permission to record the screen. Turn Snip on
+On first run, Snip opens its Settings so you can turn on the shortcuts you want. Allow it
 under **System Settings → Privacy & Security → Screen & System Audio Recording**, then
-reopen Snip. macOS asks again each time you reinstall.
-
-Snip starts at login from then on. You can turn that off from its menu.
-
-## Use
-
-Press **⌘⇧S** and drag out the area you want. Esc cancels. The snip opens in a small
-editor:
-
-| Key | What it does |
-| --- | --- |
-| **D** | Draw freehand |
-| **R** | Draw a rectangle |
-| **⌘Z** / **⇧⌘Z** | Undo / redo |
-| **⌘S** | Save to Downloads |
-| **Esc** | Copy to the clipboard and close |
-
-Press D or R again to put the tool down. With no tool selected, dragging moves the
-window.
-
-The menu bar icon also offers **Capture Full Screen** and **Recent Snips**, which
-reopens any of your last 10.
-
-## Quit
-
-Choose **Quit Snip** from the menu bar icon. Pressing ⌘Q in a snip window asks whether
-you want to quit or just close the window, because quitting switches the shortcut off.
-
-## Change the shortcut
-
-    defaults write com.jamesleslie.Snip HotKey "ctrl+shift+s"
-
-Then quit and reopen Snip. Use any mix of `cmd`, `ctrl`, `opt` and `shift` with a
-letter or digit. To go back to ⌘⇧S:
-
-    defaults delete com.jamesleslie.Snip HotKey
+reopen it.

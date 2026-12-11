@@ -4,14 +4,14 @@ import ServiceManagement
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
-    private var hotKey: HotKey?
-    private let combo = KeyCombo.current
+    private var shortcuts: Shortcuts!
+    /// The menu bar icon's item for each capture.
+    private var captureItems: [(kind: CaptureKind, item: NSMenuItem)] = []
     private let recents = RecentsStore()
 
     private let recentsMenu = NSMenu()
-    private var startAtLoginItem: NSMenuItem!
-
     private var editors: [EditorWindowController] = []
+    private var settings: SettingsWindowController?
     /// True from the moment a capture starts until its snip is in an editor or it's cancelled.
     private var isCapturing = false
 
@@ -34,10 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
-        hotKey = HotKey(combo: combo) { [weak self] in self?.snipArea(afterMenu: false) }
-        if hotKey == nil {
-            NSLog("Snip: couldn't register \(combo.display); another app is using it")
-        }
+        shortcuts = Shortcuts { [weak self] kind in self?.capture(kind, afterMenu: false) }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = StatusIcon.make()
@@ -57,6 +54,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
            let snip = Snip(contentsOf: URL(fileURLWithPath: arguments[flag + 1])) {
             openEditor(for: snip)
         }
+
+        // The shortcuts are off until the user turns them on, so the first launch opens
+        // Settings to offer them. `Snip --settings` opens it too.
+        let isFirstRun = !shortcuts.isAnyEnabled && !UserDefaults.standard.bool(forKey: "DidOfferShortcuts")
+        if isFirstRun || arguments.contains("--settings") {
+            UserDefaults.standard.set(true, forKey: "DidOfferShortcuts")
+            showSettings(nil)
+        }
     }
 
     // MARK: Menus
@@ -65,16 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
 
-        let area = item("Snip Area", symbol: "rectangle.dashed", action: #selector(snipAreaFromMenu))
-        menu.addItem(area)
-        menu.addItem(item("Capture Full Screen", symbol: "macwindow", action: #selector(captureFullScreen)))
-        if hotKey != nil {
-            area.keyEquivalent = combo.menuKeyEquivalent
-            area.keyEquivalentModifierMask = combo.menuModifierMask
-        } else {
-            let note = NSMenuItem(title: "\(combo.display) is in use by another app", action: nil, keyEquivalent: "")
-            note.isEnabled = false
-            menu.addItem(note)
+        for kind in CaptureKind.allCases {
+            let item = item(kind.title, symbol: kind.symbol, action: #selector(captureFromMenu(_:)))
+            captureItems.append((kind, item))
+            menu.addItem(item)
         }
 
         menu.addItem(.separator())
@@ -84,8 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(recent)
 
         menu.addItem(.separator())
-        startAtLoginItem = item("Start at Login", symbol: nil, action: #selector(toggleStartAtLogin))
-        menu.addItem(startAtLoginItem)
+        let settings = item("Settings…", symbol: nil, action: #selector(showSettings(_:)))
+        settings.keyEquivalent = ","
+        menu.addItem(settings)
         let quit = item("Quit Snip", symbol: nil, action: #selector(quit))
         quit.keyEquivalent = "q"
         menu.addItem(quit)
@@ -97,8 +97,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu === recentsMenu {
             fillRecentsMenu()
-        } else {
-            startAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+            return
+        }
+        for (kind, item) in captureItems {
+            let combo = shortcuts.activeCombo(for: kind)
+            item.keyEquivalent = combo?.menuKeyEquivalent ?? ""
+            item.keyEquivalentModifierMask = combo?.menuModifierMask ?? []
         }
     }
 
@@ -161,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    /// The menu bar shown while a snip window is open and Snip is in front. It is also what
+    /// The menu bar shown while a Snip window is open and Snip is in front. It is also what
     /// gives the editor its ⌘ shortcuts: the items reach the frontmost editor through the
     /// responder chain.
     private func makeMainMenu() -> NSMenu {
@@ -178,7 +182,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if shift { item.keyEquivalentModifierMask = [.command, .shift] }
             return item
         }
+        // ⌘W in a window that isn't a snip. It sits unseen behind Copy and Close, which takes
+        // the key whenever a snip is in front.
+        let close = command("Close Window", #selector(NSWindow.performClose(_:)), "w")
+        close.isHidden = true
+        close.allowsKeyEquivalentWhenHidden = true
+
         add("Snip", [
+            command("Settings…", #selector(showSettings(_:)), ","),
+            .separator(),
             command("Hide Snip", #selector(NSApplication.hide(_:)), "h"),
             .separator(),
             command("Quit Snip", #selector(quitOrCloseWindow(_:)), "q"),
@@ -186,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("File", [
             command("Save to Downloads", #selector(EditorWindowController.saveToDownloads(_:)), "s"),
             command("Copy and Close", #selector(EditorWindowController.finish(_:)), "w"),
+            close,
         ])
         add("Edit", [
             command("Undo", #selector(EditorWindowController.undoAnnotation(_:)), "z"),
@@ -198,7 +211,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Capturing
 
-    @objc private func snipAreaFromMenu() { snipArea(afterMenu: true) }
+    @objc private func captureFromMenu(_ sender: NSMenuItem) {
+        guard let kind = captureItems.first(where: { $0.item === sender })?.kind else { return }
+        capture(kind, afterMenu: true)
+    }
+
+    /// `afterMenu` is true when the capture was chosen from the menu bar icon's menu, which
+    /// has to finish fading out before the screen is photographed.
+    private func capture(_ kind: CaptureKind, afterMenu: Bool) {
+        switch kind {
+        case .area: snipArea(afterMenu: afterMenu)
+        case .window: captureWindow(afterMenu: afterMenu)
+        case .fullScreen: captureFullScreen(afterMenu: afterMenu)
+        }
+    }
 
     /// Freezes the screen and lets the user drag out a region.
     private func snipArea(afterMenu: Bool) {
@@ -208,8 +234,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func captureFullScreen() {
-        capture(afterMenu: true) {
+    /// Captures the front window on its own.
+    private func captureWindow(afterMenu: Bool) {
+        capture(afterMenu: afterMenu) {
+            let captured = try await ScreenCapture.captureFrontWindow()
+            if captured == nil { NSSound.beep() }
+            return captured
+        }
+    }
+
+    /// Captures the whole of the display the pointer is on.
+    private func captureFullScreen(afterMenu: Bool) {
+        capture(afterMenu: afterMenu) {
             let shot = try await ScreenCapture.captureScreenUnderPointer()
             return Capture(snip: Snip(image: shot.image, scale: shot.scale), screenRect: shot.screen.frame)
         }
@@ -262,15 +298,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         editor.show()
     }
 
-    /// Snip's place on screen follows from what it is showing. With a snip open it behaves
+    /// Snip's place on screen follows from what it is showing. With a window open it behaves
     /// like an ordinary app, in ⌘-Tab and the Dock, so the window can be found again (macOS
     /// ties those two together). With nothing open it lives only in the menu bar and hands
     /// focus back, so ⌘V lands in the app the user was working in.
     private func updatePresence() {
-        NSApp.setActivationPolicy(editors.isEmpty ? .accessory : .regular)
-        if editors.isEmpty, !isCapturing {
+        let hasWindow = !editors.isEmpty || settings?.isOpen == true
+        let hadWindow = NSApp.activationPolicy() == .regular
+        NSApp.setActivationPolicy(hasWindow ? .regular : .accessory)
+        if hasWindow, !hadWindow {
+            wakeMenuBar()
+        } else if !hasWindow, !isCapturing {
             NSApp.hide(nil)
         }
+    }
+
+    /// When an app turns from menu-bar-only into an ordinary one, macOS draws its menus in
+    /// the menu bar but ignores clicks on them until the app is next brought to the front.
+    /// So step aside to the Dock (which shows nothing) and come straight back.
+    private func wakeMenuBar() {
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
+        else { return }
+        // On the next turn of the run loop, once the window that prompted this is on screen.
+        DispatchQueue.main.async {
+            dock.activate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                // Unless the window has already gone, in which case focus belongs elsewhere.
+                guard NSApp.activationPolicy() == .regular else { return }
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
+    }
+
+    @objc func showSettings(_ sender: Any?) {
+        let settings = settings ?? SettingsWindowController(shortcuts: shortcuts) { [weak self] in self?.updatePresence() }
+        self.settings = settings
+        settings.show()
+        updatePresence()
     }
 
     @objc private func openRecent(_ sender: NSMenuItem) {
@@ -317,18 +381,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func toggleStartAtLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            showAlert(title: "Couldn’t change Start at Login", message: error.localizedDescription)
-        }
-    }
-
     private func showAlert(title: String, message: String) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
@@ -344,11 +396,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.terminate(nil)
     }
 
-    /// ⌘Q with a snip window open. Quitting takes the hotkey away with it, which is rarely
+    /// ⌘Q with a window open. Quitting takes the shortcuts away with it, which is rarely
     /// what's wanted when the aim was to get rid of the window, so ask which was meant.
-    /// The answer can be remembered (`defaults delete com.jamesleslie.Snip QuitChoice` forgets it).
+    /// The answer can be remembered; Settings shows it and can change it.
     @objc func quitOrCloseWindow(_ sender: Any?) {
-        guard let editor = editors.first(where: { $0.window?.isKeyWindow == true }) ?? editors.last else {
+        let settingsWindow = settings?.window?.isKeyWindow == true ? settings?.window : nil
+        let editor = settingsWindow == nil ? editors.first(where: { $0.window?.isKeyWindow == true }) ?? editors.last : nil
+        guard settingsWindow != nil || editor != nil else {
             NSApp.terminate(nil)
             return
         }
@@ -357,10 +411,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var choice = defaults.string(forKey: "QuitChoice")
         if choice != "quit", choice != "close" {
             let alert = NSAlert()
-            alert.messageText = "Quit Snip, or just close this snip?"
+            alert.messageText = "Quit Snip, or just close this \(editor == nil ? "window" : "snip")?"
             alert.informativeText =
-                "If you quit, the \(combo.display) shortcut stops working until you open Snip again. "
-                + "If you close the window, the snip is copied and Snip stays in the menu bar."
+                "If you quit, Snip’s shortcuts stop working until you open it again. If you close the window, "
+                + (editor == nil ? "" : "the snip is copied and ") + "Snip stays in the menu bar."
             alert.addButton(withTitle: "Close Window")
             let quitButton = alert.addButton(withTitle: "Quit")
             // A second ⌘Q means it.
@@ -377,8 +431,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if choice == "quit" {
             NSApp.terminate(nil)
-        } else {
+        } else if let editor {
             editor.finish()
+        } else {
+            settingsWindow?.close()
         }
     }
 }
