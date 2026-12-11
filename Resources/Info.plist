@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Snip</string>
+    <string>SnipIt</string>
     <key>CFBundleDisplayName</key>
-    <string>Snip</string>
+    <string>SnipIt</string>
     <key>CFBundleIdentifier</key>
-    <string>com.jamesleslie.Snip</string>
+    <string>com.jamesleslie.SnipIt</string>
     <key>CFBundleExecutable</key>
-    <string>Snip</string>
+    <string>SnipIt</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundlePackageType</key>

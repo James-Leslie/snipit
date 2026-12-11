@@ -57,7 +57,7 @@ enum StatusIcon {
         }
         // A template image takes its colour from the menu bar, light or dark.
         image.isTemplate = true
-        image.accessibilityDescription = "Snip"
+        image.accessibilityDescription = "SnipIt"
         return image
     }
 }

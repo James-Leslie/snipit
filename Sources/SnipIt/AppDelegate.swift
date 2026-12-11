@@ -24,12 +24,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // One Snip is enough: a second copy would add a second menu bar icon and fight over
+        // One SnipIt is enough: a second copy would add a second menu bar icon and fight over
         // the hotkey.
         if let bundleID = Bundle.main.bundleIdentifier,
            NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
                .contains(where: { $0 != .current }) {
-            NSLog("Snip is already running; quitting this copy")
+            NSLog("SnipIt is already running; quitting this copy")
             NSApp.terminate(nil)
             return
         }
@@ -43,12 +43,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         enableStartAtLoginOnFirstRun()
         if !ScreenCapture.hasPermission {
-            // Ask as soon as Snip first runs, rather than in the middle of the first snip.
+            // Ask as soon as SnipIt first runs, rather than in the middle of the first snip.
             // macOS only ever shows its prompt once, so later launches do nothing here.
             ScreenCapture.requestPermission()
         }
 
-        // `Snip --open image.png` opens a file straight in the editor (handy when developing).
+        // `SnipIt --open image.png` opens a file straight in the editor (handy when developing).
         let arguments = CommandLine.arguments
         if let flag = arguments.firstIndex(of: "--open"), arguments.indices.contains(flag + 1),
            let snip = Snip(contentsOf: URL(fileURLWithPath: arguments[flag + 1])) {
@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         // The shortcuts are off until the user turns them on, so the first launch opens
-        // Settings to offer them. `Snip --settings` opens it too.
+        // Settings to offer them. `SnipIt --settings` opens it too.
         let isFirstRun = !shortcuts.isAnyEnabled && !UserDefaults.standard.bool(forKey: "DidOfferShortcuts")
         if isFirstRun || arguments.contains("--settings") {
             UserDefaults.standard.set(true, forKey: "DidOfferShortcuts")
@@ -86,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let settings = item("Settings…", symbol: nil, action: #selector(showSettings(_:)))
         settings.keyEquivalent = ","
         menu.addItem(settings)
-        let quit = item("Quit Snip", symbol: nil, action: #selector(quit))
+        let quit = item("Quit SnipIt", symbol: nil, action: #selector(quit))
         quit.keyEquivalent = "q"
         menu.addItem(quit)
         return menu
@@ -165,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    /// The menu bar shown while a Snip window is open and Snip is in front. It is also what
+    /// The menu bar shown while a SnipIt window is open and SnipIt is in front. It is also what
     /// gives the editor its ⌘ shortcuts: the items reach the frontmost editor through the
     /// responder chain.
     private func makeMainMenu() -> NSMenu {
@@ -188,12 +188,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         close.isHidden = true
         close.allowsKeyEquivalentWhenHidden = true
 
-        add("Snip", [
+        add("SnipIt", [
             command("Settings…", #selector(showSettings(_:)), ","),
             .separator(),
-            command("Hide Snip", #selector(NSApplication.hide(_:)), "h"),
+            command("Hide SnipIt", #selector(NSApplication.hide(_:)), "h"),
             .separator(),
-            command("Quit Snip", #selector(quitOrCloseWindow(_:)), "q"),
+            command("Quit SnipIt", #selector(quitOrCloseWindow(_:)), "q"),
         ])
         add("File", [
             command("Save to Downloads", #selector(EditorWindowController.saveToDownloads(_:)), "s"),
@@ -277,8 +277,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if case ScreenCapture.Failure.permissionDenied = error {
                     explainScreenRecordingPermission()
                 } else {
-                    NSLog("Snip: capture failed: \(error.localizedDescription)")
-                    showAlert(title: "Snip couldn’t capture the screen", message: error.localizedDescription)
+                    NSLog("SnipIt: capture failed: \(error.localizedDescription)")
+                    showAlert(title: "SnipIt couldn’t capture the screen", message: error.localizedDescription)
                 }
             }
         }
@@ -298,7 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         editor.show()
     }
 
-    /// Snip's place on screen follows from what it is showing. With a window open it behaves
+    /// SnipIt's place on screen follows from what it is showing. With a window open it behaves
     /// like an ordinary app, in ⌘-Tab and the Dock, so the window can be found again (macOS
     /// ties those two together). With nothing open it lives only in the menu bar and hands
     /// focus back, so ⌘V lands in the app the user was working in.
@@ -356,8 +356,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func explainScreenRecordingPermission() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Snip needs permission to record the screen"
-        alert.informativeText = "Turn on Snip under Privacy & Security → Screen & System Audio Recording, then quit and reopen Snip."
+        alert.messageText = "SnipIt needs permission to record the screen"
+        alert.informativeText = "Turn on SnipIt under Privacy & Security → Screen & System Audio Recording, then quit and reopen SnipIt."
         alert.addButton(withTitle: "Open System Settings")
         alert.addButton(withTitle: "Not Now")
         if alert.runModal() == .alertFirstButtonReturn,
@@ -366,7 +366,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Snip is meant to start at login, so it registers itself the first time it runs from
+    /// SnipIt is meant to start at login, so it registers itself the first time it runs from
     /// an Applications folder. After that, the menu item is the only thing that changes it.
     private func enableStartAtLoginOnFirstRun() {
         let defaults = UserDefaults.standard
@@ -377,7 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             try SMAppService.mainApp.register()
         } catch {
-            NSLog("Snip: couldn't enable Start at Login: \(error.localizedDescription)")
+            NSLog("SnipIt: couldn't enable Start at Login: \(error.localizedDescription)")
         }
     }
 
@@ -411,10 +411,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var choice = defaults.string(forKey: "QuitChoice")
         if choice != "quit", choice != "close" {
             let alert = NSAlert()
-            alert.messageText = "Quit Snip, or just close this \(editor == nil ? "window" : "snip")?"
+            alert.messageText = "Quit SnipIt, or just close this \(editor == nil ? "window" : "snip")?"
             alert.informativeText =
-                "If you quit, Snip’s shortcuts stop working until you open it again. If you close the window, "
-                + (editor == nil ? "" : "the snip is copied and ") + "Snip stays in the menu bar."
+                "If you quit, SnipIt’s shortcuts stop working until you open it again. If you close the window, "
+                + (editor == nil ? "" : "the snip is copied and ") + "SnipIt stays in the menu bar."
             alert.addButton(withTitle: "Close Window")
             let quitButton = alert.addButton(withTitle: "Quit")
             // A second ⌘Q means it.

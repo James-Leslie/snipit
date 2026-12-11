@@ -2,18 +2,18 @@
 import PackageDescription
 
 let package = Package(
-    name: "Snip",
+    name: "SnipIt",
     platforms: [.macOS(.v26)],
     targets: [
         .executableTarget(
-            name: "Snip",
-            path: "Sources/Snip",
+            name: "SnipIt",
+            path: "Sources/SnipIt",
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(
-            name: "SnipTests",
-            dependencies: ["Snip"],
-            path: "Tests/SnipTests",
+            name: "SnipItTests",
+            dependencies: ["SnipIt"],
+            path: "Tests/SnipItTests",
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
     ]

@@ -1,6 +1,6 @@
-# Snip
+# SnipIt
 
-Snip is a bespoke macOS screenshot tool, replacing the one way I used Shottr. Snip Area
+SnipIt (snip + edit) is a bespoke macOS screenshot tool, replacing the one way I used Shottr. Snip Area
 lets me drag to select a region of the screen, then opens that snip straight in a small
 editor window. In the editor, **D** switches to freehand drawing and **R** to drawing
 rectangles. **Esc** closes the window and copies the image, with any annotations
@@ -21,22 +21,25 @@ in Settings, which opens by itself on the first launch. Each starts as a suggest
 shortcut (⇧⌘S area, ⇧⌘W window, ⇧⌘A full screen) and can be re-recorded to any other;
 Reset puts the suggestion back.
 
-`README.md` is the user-facing guide. Keep it short (two pictures, the features, install)
-and in step when behaviour changes. It names no capture shortcuts, because the user
-chooses them. Its images live in `docs/`; none shows a real desktop.
+`README.md` is the user-facing guide. Keep it short (Snip and Edit, each with an
+animation, then install) and in step when behaviour changes. It names no capture
+shortcuts, because the user chooses them. Its images live in `docs/`; none shows a real
+desktop. `make pictures` regenerates the two animations from the app's own code, so run
+it when the overlay or the editor changes how it looks.
 
 ## Building
 
 There is no Xcode project; the Command Line Tools are enough.
 
-    make run       # build build/Snip.app and launch it
+    make run       # build build/SnipIt.app and launch it
     make install   # build, copy to /Applications, launch
     make stop      # quit the running copy (run and install do this for you)
     make test      # run the tests
     make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
+    make pictures  # regenerate docs/snipping.gif and docs/editing.gif (Scripts/pictures/)
 
-`Snip --open image.png` opens a file straight in the editor, for working on the editor
-without taking a screenshot. `Snip --settings` opens Settings at launch.
+`SnipIt --open image.png` opens a file straight in the editor, for working on the editor
+without taking a screenshot. `SnipIt --settings` opens Settings at launch.
 
 The app is ad-hoc signed, so its signature changes on every build and macOS drops its
 Screen Recording permission each time it is reinstalled.
@@ -56,12 +59,12 @@ Screen Recording permission each time it is reinstalled.
 - `EditorWindowController.swift`, `CanvasView.swift`, `ToolbarButton.swift` – the editor
 - `Annotation.swift` – strokes and rectangles, and flattening them into the image
 - `Snip.swift` – the image model: PNG export, clipboard, save to Downloads
-- `RecentsStore.swift` – recent snips, kept in `~/Library/Application Support/Snip/Recents`
+- `RecentsStore.swift` – recent snips, kept in `~/Library/Application Support/SnipIt/Recents`
 - `StatusIcon.swift` – the menu bar icon, drawn on the pixel grid so it stays crisp
 
 ## Settings on disk
 
-Everything is in the `com.jamesleslie.Snip` defaults:
+Everything is in the `com.jamesleslie.SnipIt` defaults:
 
 - `HotKeyEnabled`, `WindowHotKeyEnabled`, `FullScreenHotKeyEnabled` – whether each
   capture's shortcut is on
@@ -78,15 +81,15 @@ Everything is in the `com.jamesleslie.Snip` defaults:
 - Annotations are stored in image pixels with a top-left origin, so the same numbers
   draw on screen and into the flattened image.
 - Closing the editor always copies.
-- The ⌘ shortcuts inside Snip's windows are the key equivalents of the main menu built in
+- The ⌘ shortcuts inside SnipIt's windows are the key equivalents of the main menu built in
   `AppDelegate.makeMainMenu`. That is the only place they are listed; the menu items reach
   the frontmost window through the responder chain. D, R and Esc are plain keys handled
   by the editor window.
-- Snip becomes a regular app (Dock and ⌘-Tab) only while a snip or Settings is open;
+- SnipIt becomes a regular app (Dock and ⌘-Tab) only while a snip or Settings is open;
   macOS ties those two together. `AppDelegate.updatePresence` is the one place that
   decides. On becoming regular it steps aside to the Dock and back (`wakeMenuBar`),
   because macOS otherwise draws the app's menus but ignores clicks on them.
-- While Settings is recording a shortcut, all of Snip's hotkeys are switched off, so
+- While Settings is recording a shortcut, all of SnipIt's hotkeys are switched off, so
   pressing one that is already in use records it instead of taking a snip.
 - ⌘Q with a window open asks whether to quit or just close the window. The answer can be
   remembered, and changed in Settings. Quit from the menu bar icon never asks.

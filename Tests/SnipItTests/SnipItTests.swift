@@ -1,6 +1,6 @@
 import AppKit
 import Testing
-@testable import Snip
+@testable import SnipIt
 
 /// A plain white image, `width` × `height` pixels.
 private func whiteImage(width: Int, height: Int) -> CGImage {

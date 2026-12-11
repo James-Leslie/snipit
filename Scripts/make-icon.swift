@@ -1,4 +1,4 @@
-// Draws Snip's app icon and writes it as an .icns file.
+// Draws SnipIt's app icon and writes it as an .icns file.
 // Usage: swift Scripts/make-icon.swift Resources/AppIcon.icns
 import AppKit
 
@@ -59,7 +59,7 @@ func render(pixels: Int) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("Snip-\(UUID().uuidString).iconset")
+let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("SnipIt-\(UUID().uuidString).iconset")
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 for points in [16, 32, 128, 256, 512] {
     try render(pixels: points).write(to: iconset.appendingPathComponent("icon_\(points)x\(points).png"))

@@ -9,7 +9,7 @@ struct KeyCombo: Equatable {
     /// The key's name: "s", "7", "f5", "space".
     private let key: String
 
-    /// Nil for a key Snip doesn't offer, or without ⌃, ⌥ or ⌘ held: a plain or shifted key
+    /// Nil for a key SnipIt doesn't offer, or without ⌃, ⌥ or ⌘ held: a plain or shifted key
     /// as a system-wide shortcut would swallow ordinary typing.
     init?(keyCode: UInt32, modifiers: NSEvent.ModifierFlags) {
         let modifiers = modifiers.intersection([.control, .option, .shift, .command])

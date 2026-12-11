@@ -1,7 +1,7 @@
 import AppKit
 import ImageIO
 
-/// Keeps the last few snips as PNG files in ~/Library/Application Support/Snip/Recents,
+/// Keeps the last few snips as PNG files in ~/Library/Application Support/SnipIt/Recents,
 /// so the menu can offer them again after a restart.
 final class RecentsStore {
     struct Entry {
@@ -25,7 +25,7 @@ final class RecentsStore {
 
     init() {
         let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        directory = support.appendingPathComponent("Snip/Recents", isDirectory: true)
+        directory = support.appendingPathComponent("SnipIt/Recents", isDirectory: true)
     }
 
     /// Newest first.
@@ -50,7 +50,7 @@ final class RecentsStore {
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
             try png.write(to: directory.appendingPathComponent("\(snip.id.uuidString).png"), options: .atomic)
         } catch {
-            NSLog("Snip: couldn't store recent snip: \(error.localizedDescription)")
+            NSLog("SnipIt: couldn't store recent snip: \(error.localizedDescription)")
             return
         }
         for stale in entries().dropFirst(Self.limit) {

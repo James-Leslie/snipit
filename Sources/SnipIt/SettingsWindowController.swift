@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import ServiceManagement
 
-/// Snip's settings: the shortcut for each capture, starting at login, and what ⌘Q does.
+/// SnipIt's settings: the shortcut for each capture, starting at login, and what ⌘Q does.
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let shortcuts: Shortcuts
     private let onClose: () -> Void
@@ -12,13 +12,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private var rows: [(kind: CaptureKind, recorder: ShortcutRecorder, reset: NSButton, toggle: NSSwitch)] = []
     /// Under the shortcuts; says what is wrong with one, and is otherwise empty.
     private let note = NSTextField(labelWithString: "")
-    private let startAtLogin = NSButton(checkboxWithTitle: "Start Snip at login", target: nil, action: nil)
+    private let startAtLogin = NSButton(checkboxWithTitle: "Start SnipIt at login", target: nil, action: nil)
     private let quitChoice = NSPopUpButton()
     private(set) var isOpen = false
 
     /// The `QuitChoice` default for each row of the ⌘Q menu, in order.
     private static let quitChoices: [(title: String, value: String?)] = [
-        ("Ask what to do", nil), ("Close the window", "close"), ("Quit Snip", "quit"),
+        ("Ask what to do", nil), ("Close the window", "close"), ("Quit SnipIt", "quit"),
     ]
 
     init(shortcuts: Shortcuts, onClose: @escaping () -> Void) {
@@ -26,7 +26,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         self.onClose = onClose
         let window = SettingsWindow(
             contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = "Snip Settings"
+        window.title = "SnipIt Settings"
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.delegate = self
@@ -97,7 +97,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         quitChoice.action = #selector(chooseQuit)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let quitRow = NSStackView(views: [NSTextField(labelWithString: "⌘Q with a Snip window open"), spacer, quitChoice])
+        let quitRow = NSStackView(views: [NSTextField(labelWithString: "⌘Q with a SnipIt window open"), spacer, quitChoice])
 
         let divider = NSBox()
         divider.boxType = .separator
