@@ -67,8 +67,9 @@ Settings are stored in the `com.jamesleslie.SnipIt` defaults.
 - **⌘ shortcuts are listed only in `AppDelegate.makeMainMenu`** and reach the front
   window through the responder chain. D, R, H and Esc are plain keys in the editor window.
 - **`AppDelegate.updatePresence` alone decides Dock presence.** On gaining a window it
-  steps aside to the Dock and back (`wakeMenuBar`); otherwise macOS draws the menu bar
-  menus but ignores clicks on them.
+  steps aside to SystemUIServer and back (`wakeMenuBar`); otherwise macOS draws the menu
+  bar menus but ignores clicks on them. Not to the Dock: a hidden Dock slides into view
+  when it is brought to the front.
 - **Hotkeys are off while Settings records a shortcut**, so pressing one already in use
   records it instead of taking a snip.
 - **⌘Q with a window open asks** whether to quit or close. The answer can be remembered

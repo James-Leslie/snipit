@@ -315,13 +315,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// When an app turns from menu-bar-only into an ordinary one, macOS draws its menus in
     /// the menu bar but ignores clicks on them until the app is next brought to the front.
-    /// So step aside to the Dock (which shows nothing) and come straight back.
+    /// So step aside to a system process that shows nothing and come straight back. (Not to
+    /// the Dock: one set to hide slides into view when it is brought to the front.)
     private func wakeMenuBar() {
-        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
+        let bystanders = ["com.apple.systemuiserver", "com.apple.loginwindow"]
+        guard let bystander = bystanders.lazy
+            .compactMap({ NSRunningApplication.runningApplications(withBundleIdentifier: $0).first }).first
         else { return }
         // On the next turn of the run loop, once the window that prompted this is on screen.
         DispatchQueue.main.async {
-            dock.activate()
+            bystander.activate()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 // Unless the window has already gone, in which case focus belongs elsewhere.
                 guard NSApp.activationPolicy() == .regular else { return }
