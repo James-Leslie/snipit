@@ -34,6 +34,11 @@ and recent snips carry over. The build signs with a keychain certificate named
 `SnipIt Signing` if there is one; without it the app is ad-hoc signed, and each rebuild
 loses its Screen Recording permission.
 
+## Git
+
+Commit straight to `main` and push it. No branches and no pull requests, which are turned
+off for the repository on GitHub.
+
 ## Code
 
 - `AppDelegate` – menus, the capture flow, Dock presence, the quit prompt
