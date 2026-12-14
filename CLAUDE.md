@@ -6,7 +6,8 @@ simple, elegant and beautiful.
 - **Capture:** Snip Area (drag out a region), Capture Window (the front window, no
   prompt), Capture Full Screen (the display under the pointer).
 - **Edit:** every capture opens in a small editor. **D** draws freehand, **R** draws
-  rectangles, **⌘Z** undoes, **⌘S** saves to Downloads, **Esc** copies and closes.
+  rectangles, **H** highlights, **⌘Z** undoes, **⌘S** saves to Downloads, **Esc** copies
+  and closes.
 - **Shortcuts:** each capture has a global shortcut, off until turned on in Settings.
   ⇧⌘S, ⇧⌘W and ⇧⌘A are suggested; any can be re-recorded.
 - **Presence:** menu bar only, starts at login. It is in the Dock and ⌘-Tab only while
@@ -42,7 +43,8 @@ loses its Screen Recording permission.
 - `ScreenCapture` – stills of a display or the front window (ScreenCaptureKit)
 - `SelectionOverlay` – the dimmed screen and guide lines for dragging out an area
 - `EditorWindowController`, `CanvasView`, `ToolbarButton` – the editor
-- `Annotation` – strokes and rectangles, and flattening them into the image
+- `Annotation` – strokes, rectangles and highlights, smoothing them, and flattening them
+  into the image
 - `Snip` – the image: PNG, clipboard, save to Downloads
 - `RecentsStore` – recent snips, in `~/Library/Application Support/SnipIt/Recents`
 - `StatusIcon` – the menu bar icon, drawn on the pixel grid
@@ -55,9 +57,15 @@ Settings are stored in the `com.jamesleslie.SnipIt` defaults.
   window, so the canvas couldn't otherwise switch between moving the window and drawing.
 - **Annotations are in image pixels, top-left origin**, so the same numbers draw on
   screen and into the flattened image.
+- **Freehand lines are smoothed as they are drawn, not as they are recorded**
+  (`Annotation.smoothed`). An annotation keeps the pointer's own samples.
+- **A highlight tints the snip; it isn't painted on.** It is two blends, multiply then
+  screen, so text under it stays sharp and it shows on a dark snip. A layer can only
+  blend with what is beneath it, so highlights have their own view between the image and
+  the canvas (`CanvasView.highlights`), and always lie under the ink.
 - **Closing the editor always copies.**
 - **⌘ shortcuts are listed only in `AppDelegate.makeMainMenu`** and reach the front
-  window through the responder chain. D, R and Esc are plain keys in the editor window.
+  window through the responder chain. D, R, H and Esc are plain keys in the editor window.
 - **`AppDelegate.updatePresence` alone decides Dock presence.** On gaining a window it
   steps aside to the Dock and back (`wakeMenuBar`); otherwise macOS draws the menu bar
   menus but ignores clicks on them.

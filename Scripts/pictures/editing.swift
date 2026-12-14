@@ -30,7 +30,7 @@ import UniformTypeIdentifiers
 
         let outSize = CGSize(width: 960, height: 640)
         let fit = outSize.width / 900           // the same scale as the snipping animation
-        let cursor = NSCursor.crosshair
+        var cursor = Tool.draw.cursor
         let shotPath = NSTemporaryDirectory() + "snip-editing-frame.png"
 
         /// The window as it is on screen now, on the backdrop, with the pointer at `pointer`
@@ -98,6 +98,7 @@ import UniformTypeIdentifiers
 
         // Rectangle, with R.
         editor.toggle(.rectangle)
+        cursor = Tool.rectangle.cursor
         let moveSteps = 8
         for i in 1...moveSteps {
             let p = between(underline(1), boxStart, CGFloat(i) / CGFloat(moveSteps))
@@ -109,7 +110,27 @@ import UniformTypeIdentifiers
             let p = between(boxStart, boxEnd, CGFloat(i) / CGFloat(boxSteps))
             canvas.mouseDragged(with: event(.leftMouseDragged, p))
             if i == boxSteps { canvas.mouseUp(with: event(.leftMouseUp, p)) }
-            frames.append((frame(pointer: p), i == boxSteps ? 2.4 : 0.04))
+            frames.append((frame(pointer: p), i == boxSteps ? 0.6 : 0.04))
+        }
+
+        // Highlight, with H.
+        editor.toggle(.highlight)
+        cursor = Tool.highlight.cursor
+        /// Across the chart's title, drifting a little as a hand does.
+        func title(_ t: CGFloat) -> CGPoint {
+            CGPoint(x: 52 + 136 * t, y: 66 + sin(t * .pi * 3) * 1.2)
+        }
+        for i in 1...moveSteps {
+            let p = between(boxEnd, title(0), CGFloat(i) / CGFloat(moveSteps))
+            frames.append((frame(pointer: p), i == moveSteps ? 0.4 : 0.04))
+        }
+        canvas.mouseDown(with: event(.leftMouseDown, title(0)))
+        let highlightSteps = 14
+        for i in 1...highlightSteps {
+            let p = title(CGFloat(i) / CGFloat(highlightSteps))
+            canvas.mouseDragged(with: event(.leftMouseDragged, p))
+            if i == highlightSteps { canvas.mouseUp(with: event(.leftMouseUp, p)) }
+            frames.append((frame(pointer: p), i == highlightSteps ? 2.4 : 0.04))
         }
         window.orderOut(nil)
         try? FileManager.default.removeItem(atPath: shotPath)

@@ -23,6 +23,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
     private var drawButton: ToolbarButton!
     private var rectangleButton: ToolbarButton!
+    private var highlightButton: ToolbarButton!
     private var undoButton: ToolbarButton!
     private var saveButton: ToolbarButton!
     /// Confirms an action ("Saved to Downloads"), over the bottom of the image.
@@ -135,6 +136,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         imageView.layer?.borderWidth = 0.5
 
         card.addSubview(imageView)
+        card.addSubview(canvas.highlights)
         card.addSubview(canvas)
         return card
     }
@@ -145,6 +147,9 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         }
         rectangleButton = ToolbarButton(symbol: "rectangle", hint: "R", label: "Draw a rectangle") { [weak self] in
             self?.toggle(.rectangle)
+        }
+        highlightButton = ToolbarButton(symbol: "highlighter", hint: "H", label: "Highlight") { [weak self] in
+            self?.toggle(.highlight)
         }
         undoButton = ToolbarButton(symbol: "arrow.uturn.backward", label: "Undo  ⌘Z") { [weak self] in
             self?.undoAnnotation()
@@ -158,7 +163,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
             self?.finish()
         }
 
-        for button in [drawButton!, rectangleButton!, undoButton!, saveButton!, copyButton] {
+        for button in [drawButton!, rectangleButton!, highlightButton!, undoButton!, saveButton!, copyButton] {
             button.onHover = { [weak self, weak button] hovering in
                 guard let self, let button else { return }
                 if hovering {
@@ -171,7 +176,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         }
 
         let stack = NSStackView(views: [
-            drawButton, rectangleButton, makeDivider(), undoButton, saveButton, makeDivider(), copyButton,
+            drawButton, rectangleButton, highlightButton, makeDivider(),
+            undoButton, saveButton, makeDivider(), copyButton,
         ])
         stack.orientation = .horizontal
         stack.spacing = 4
@@ -244,6 +250,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private func updateToolbar() {
         drawButton.isOn = canvas.tool == .draw
         rectangleButton.isOn = canvas.tool == .rectangle
+        highlightButton.isOn = canvas.tool == .highlight
         undoButton.isEnabled = canvas.canUndo
     }
 
@@ -306,6 +313,7 @@ private final class EditorWindow: NSWindow {
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "d": editor?.toggle(.draw)
         case "r": editor?.toggle(.rectangle)
+        case "h": editor?.toggle(.highlight)
         default: super.keyDown(with: event)
         }
     }

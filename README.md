@@ -13,10 +13,10 @@ can be given a keyboard shortcut of your choice in **Settings**.
 
 ## Edit
 
-<img src="docs/editing.gif" width="640" alt="Animation: in the Snip editor, a red freehand line is drawn under the chart's subtitle with the Draw tool, then a red rectangle is dragged around one bar with the Rectangle tool.">
+<img src="docs/editing.gif" width="640" alt="Animation: in the Snip editor, a red freehand line is drawn under the chart's subtitle with the Draw tool, then a red rectangle is dragged around one bar with the Rectangle tool, and the chart's title is highlighted in yellow with the Highlight tool.">
 
-The snip opens straight in a small editor. Draw freehand (**D**) or rectangles (**R**),
-and undo with **⌘Z**. **Esc** copies the snip and closes it; **⌘S** saves it to Downloads.
+The snip opens straight in a small editor. Draw freehand (**D**), draw rectangles (**R**)
+or highlight (**H**), and undo with **⌘Z**. **Esc** copies the snip and closes it; **⌘S** saves it to Downloads.
 **Recent Snips** in the menu reopens earlier ones.
 
 ## Install
