@@ -36,8 +36,7 @@ loses its Screen Recording permission.
 
 ## Git
 
-Commit straight to `main` and push it. No branches and no pull requests, which are turned
-off for the repository on GitHub.
+Commit straight to `main`, and ask before pushing.
 
 ## Code
 
